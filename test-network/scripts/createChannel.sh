@@ -35,11 +35,19 @@ createChannelGenesisBlock() {
 	local bft_true=$1
 	set -x
 
-	if [ $bft_true -eq 1 ]; then
-		configtxgen -profile ChannelUsingBFT -outputBlock ./channel-artifacts/${CHANNEL_NAME}.block -channelID $CHANNEL_NAME
-	else
-		configtxgen -profile ChannelUsingRaft -outputBlock ./channel-artifacts/${CHANNEL_NAME}.block -channelID $CHANNEL_NAME
-	fi
+	# if [ $bft_true -eq 1 ]; then
+	# 	configtxgen -profile ChannelUsingBFT -outputBlock ./channel-artifacts/${CHANNEL_NAME}.block -channelID $CHANNEL_NAME
+	# else
+	# 	configtxgen -profile ChannelUsingRaft -outputBlock ./channel-artifacts/${CHANNEL_NAME}.block -channelID $CHANNEL_NAME
+	# fi
+	if [ "$CHANNEL_NAME" == "channelorg123" ]; then
+    configtxgen -profile ChannelUsingRaft -outputBlock ./channel-artifacts/${CHANNEL_NAME}.block -channelID $CHANNEL_NAME
+  elif [ "$CHANNEL_NAME" == "channelorg12" ]; then
+    configtxgen -profile ChannelOrg1Org2 -outputBlock ./channel-artifacts/${CHANNEL_NAME}.block -channelID $CHANNEL_NAME
+  else
+    fatalln "Unknown channel name: $CHANNEL_NAME"
+  fi
+
 	res=$?
 	{ set +x; } 2>/dev/null
   verifyResult $res "Failed to generate channel configuration transaction..."
@@ -117,11 +125,20 @@ infoln "Joining org1 peer to the channel..."
 joinChannel 1
 infoln "Joining org2 peer to the channel..."
 joinChannel 2
+if [ "$CHANNEL_NAME" == "channelorg123" ]; then
+  infoln "Joining org3 peer to the channel..."
+  joinChannel 3
+fi
 
 ## Set the anchor peers for each org in the channel
 infoln "Setting anchor peer for org1..."
 setAnchorPeer 1
 infoln "Setting anchor peer for org2..."
 setAnchorPeer 2
+if [ "$CHANNEL_NAME" == "channelorg123" ]; then
+  infoln "Setting anchor peer for org3..."
+  setAnchorPeer 3
+fi
+
 
 successln "Channel '$CHANNEL_NAME' joined"
