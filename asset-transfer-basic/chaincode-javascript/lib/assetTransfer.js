@@ -7,12 +7,11 @@
 'use strict';
 
 // Deterministic JSON.stringify()
-const stringify  = require('json-stringify-deterministic');
-const sortKeysRecursive  = require('sort-keys-recursive');
+const stringify = require('json-stringify-deterministic');
+const sortKeysRecursive = require('sort-keys-recursive');
 const { Contract } = require('fabric-contract-api');
-
+const { ClientIdentity } = require('fabric-shim');
 class AssetTransfer extends Contract {
-
     async InitLedger(ctx) {
         const assets = [
             {
@@ -65,12 +64,25 @@ class AssetTransfer extends Contract {
             // use convetion of alphabetic order
             // we insert data in alphabetic order using 'json-stringify-deterministic' and 'sort-keys-recursive'
             // when retrieving data, in any lang, the order of data will be the same and consequently also the corresonding hash
-            await ctx.stub.putState(asset.ID, Buffer.from(stringify(sortKeysRecursive(asset))));
+            await ctx.stub.putState(
+                asset.ID,
+                Buffer.from(stringify(sortKeysRecursive(asset)))
+            );
         }
     }
 
     // CreateAsset issues a new asset to the world state with given details.
     async CreateAsset(ctx, id, color, size, owner, appraisedValue) {
+        const clientIdentity = new ClientIdentity(ctx.stub);
+        const mspid = clientIdentity.getMSPID();
+
+        // Allow Org2 and Org3 to invoke CreateAsset
+        if (!['Org1MSP', 'Org2MSP'].includes(mspid)) {
+            throw new Error(
+                `Unauthorized: MSP ${mspid} cannot invoke CreateAsset`
+            );
+        }
+
         const exists = await this.AssetExists(ctx, id);
         if (exists) {
             throw new Error(`The asset ${id} already exists`);
@@ -84,7 +96,10 @@ class AssetTransfer extends Contract {
             AppraisedValue: Number(appraisedValue),
         };
         // we insert data in alphabetic order using 'json-stringify-deterministic' and 'sort-keys-recursive'
-        await ctx.stub.putState(id, Buffer.from(stringify(sortKeysRecursive(asset))));
+        await ctx.stub.putState(
+            id,
+            Buffer.from(stringify(sortKeysRecursive(asset)))
+        );
         return JSON.stringify(asset);
     }
 
@@ -113,7 +128,10 @@ class AssetTransfer extends Contract {
             AppraisedValue: appraisedValue,
         };
         // we insert data in alphabetic order using 'json-stringify-deterministic' and 'sort-keys-recursive'
-        return ctx.stub.putState(id, Buffer.from(stringify(sortKeysRecursive(updatedAsset))));
+        return ctx.stub.putState(
+            id,
+            Buffer.from(stringify(sortKeysRecursive(updatedAsset)))
+        );
     }
 
     // DeleteAsset deletes an given asset from the world state.
@@ -138,7 +156,10 @@ class AssetTransfer extends Contract {
         const oldOwner = asset.Owner;
         asset.Owner = newOwner;
         // we insert data in alphabetic order using 'json-stringify-deterministic' and 'sort-keys-recursive'
-        await ctx.stub.putState(id, Buffer.from(stringify(sortKeysRecursive(asset))));
+        await ctx.stub.putState(
+            id,
+            Buffer.from(stringify(sortKeysRecursive(asset)))
+        );
         return oldOwner;
     }
 
@@ -149,7 +170,9 @@ class AssetTransfer extends Contract {
         const iterator = await ctx.stub.getStateByRange('', '');
         let result = await iterator.next();
         while (!result.done) {
-            const strValue = Buffer.from(result.value.value.toString()).toString('utf8');
+            const strValue = Buffer.from(
+                result.value.value.toString()
+            ).toString('utf8');
             let record;
             try {
                 record = JSON.parse(strValue);
