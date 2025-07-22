@@ -76,7 +76,7 @@ class AssetTransfer extends Contract {
         const clientIdentity = new ClientIdentity(ctx.stub);
         const mspid = clientIdentity.getMSPID();
 
-        // Allow Org2 and Org3 to invoke CreateAsset
+        // Allow Org1 and Org2 to invoke CreateAsset
         if (!['Org1MSP', 'Org2MSP'].includes(mspid)) {
             throw new Error(
                 `Unauthorized: MSP ${mspid} cannot invoke CreateAsset`
