@@ -11,9 +11,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { TextDecoder } = require('node:util');
 
-const channelName = envOrDefault('CHANNEL_NAME', 'mychannel');
+const channelName = envOrDefault('CHANNEL_NAME', 'channelorg123');
 const chaincodeName = envOrDefault('CHAINCODE_NAME', 'basic');
-const mspId = envOrDefault('MSP_ID', 'Org1MSP');
+const mspId = envOrDefault('MSP_ID', 'Org3MSP');
 
 // Path to crypto materials.
 const cryptoPath = envOrDefault(
@@ -26,7 +26,7 @@ const cryptoPath = envOrDefault(
         'test-network',
         'organizations',
         'peerOrganizations',
-        'org1.example.com'
+        'org3.example.com'
     )
 );
 
@@ -36,7 +36,7 @@ const keyDirectoryPath = envOrDefault(
     path.resolve(
         cryptoPath,
         'users',
-        'User1@org1.example.com',
+        'User1@org3.example.com',
         'msp',
         'keystore'
     )
@@ -48,7 +48,7 @@ const certDirectoryPath = envOrDefault(
     path.resolve(
         cryptoPath,
         'users',
-        'User1@org1.example.com',
+        'User1@org3.example.com',
         'msp',
         'signcerts'
     )
@@ -57,14 +57,14 @@ const certDirectoryPath = envOrDefault(
 // Path to peer tls certificate.
 const tlsCertPath = envOrDefault(
     'TLS_CERT_PATH',
-    path.resolve(cryptoPath, 'peers', 'peer0.org1.example.com', 'tls', 'ca.crt')
+    path.resolve(cryptoPath, 'peers', 'peer0.org3.example.com', 'tls', 'ca.crt')
 );
 
 // Gateway peer endpoint.
-const peerEndpoint = envOrDefault('PEER_ENDPOINT', 'localhost:7051');
+const peerEndpoint = envOrDefault('PEER_ENDPOINT', 'localhost:11051');
 
 // Gateway peer SSL host name override.
-const peerHostAlias = envOrDefault('PEER_HOST_ALIAS', 'peer0.org1.example.com');
+const peerHostAlias = envOrDefault('PEER_HOST_ALIAS', 'peer0.org3.example.com');
 
 const utf8Decoder = new TextDecoder();
 const assetId = `asset${String(Date.now())}`;
@@ -111,6 +111,9 @@ async function main() {
         // Create a new asset on the ledger.
         await createAsset(contract);
 
+        // Return all the current assets on the ledger.
+        await getAllAssets(contract);
+
         // Update an existing asset asynchronously.
         await transferAssetAsync(contract);
 
@@ -118,7 +121,7 @@ async function main() {
         await readAssetByID(contract);
 
         // Update an asset which does not exist.
-        await updateNonExistentAsset(contract);
+        // await updateNonExistentAsset(contract);
     } finally {
         gateway.close();
         client.close();
@@ -202,7 +205,7 @@ async function createAsset(contract) {
         assetId,
         'yellow',
         '5',
-        'Tom',
+        'Tom boy',
         '1300'
     );
 
